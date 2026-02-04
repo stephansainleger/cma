@@ -17,6 +17,9 @@ from .components.tabs import ResultsTabs
 class CMASimulatorApp:
     """CMA Simulator main application"""
 
+    ICON_SUN = "☀"
+    ICON_MOON = "🌙"
+
     def __init__(self):
         self.root = tk.Tk()
         self.root.title(APP_NAME)
@@ -33,19 +36,42 @@ class CMASimulatorApp:
         self.simulator: Optional[Simulator] = None
         self.progress_modal: Optional[ProgressModal] = None
 
+        self._create_header()
+
         self.main_container = ttk.Frame(self.root)
         self.main_container.pack(fill=tk.BOTH, expand=True)
 
         self._show_form()
 
+    def _create_header(self) -> None:
+        header = ttk.Frame(self.root)
+        header.pack(fill=tk.X, side=tk.TOP)
+
+        spacer = ttk.Frame(header)
+        spacer.pack(side=tk.LEFT, fill=tk.X, expand=True)
+
+        icon = self.ICON_SUN if self.theme_manager.is_dark else self.ICON_MOON
+        self.theme_toggle_btn = tk.Button(
+            header,
+            text=icon,
+            font=("Segoe UI Emoji", 14),
+            bd=0,
+            padx=10,
+            pady=5,
+            cursor="hand2",
+            command=self._on_toggle_theme,
+            bg=self.theme.bg_primary,
+            fg=self.theme.fg_primary,
+            activebackground=self.theme.bg_secondary,
+            activeforeground=self.theme.fg_primary,
+            highlightthickness=0,
+        )
+        self.theme_toggle_btn.pack(side=tk.RIGHT, padx=10, pady=5)
+
     def _apply_theme(self) -> None:
         style = ttk.Style()
-
-        if self.theme_manager.is_dark:
-            self.root.configure(bg=self.theme.bg_primary)
-            style.theme_use("clam")
-        else:
-            style.theme_use("clam")
+        style.theme_use("clam")
+        self.root.configure(bg=self.theme.bg_primary)
 
         style.configure(
             "TFrame",
@@ -119,6 +145,28 @@ class CMASimulatorApp:
             "TProgressbar",
             background=self.theme.accent,
             troughcolor=self.theme.bg_secondary,
+        )
+
+    def _on_toggle_theme(self) -> None:
+        self.theme_manager.toggle()
+        self.theme = self.theme_manager.theme
+
+        self._apply_theme()
+        self._update_theme_toggle_button()
+
+        if self.current_result:
+            self._show_results(self.current_result)
+        else:
+            self._show_form(self.current_config)
+
+    def _update_theme_toggle_button(self) -> None:
+        icon = self.ICON_SUN if self.theme_manager.is_dark else self.ICON_MOON
+        self.theme_toggle_btn.configure(
+            text=icon,
+            bg=self.theme.bg_primary,
+            fg=self.theme.fg_primary,
+            activebackground=self.theme.bg_secondary,
+            activeforeground=self.theme.fg_primary,
         )
 
     def _clear_main_container(self) -> None:
